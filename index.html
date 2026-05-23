@@ -1,0 +1,1016 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Aumatix — Synth Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#020207;
+    --bg-2:#06070d;
+    --panel:#0a0c14;
+    --panel-2:#11141d;
+    --ink:#e8e8f0;
+    --ink-soft:#8a8aa3;
+    --ink-dim:#4a4d5e;
+    --line:#1a1d28;
+    --line-bright:#2a2e3d;
+    --green:#7cf48c;       /* phosphor */
+    --magenta:#ff3aa8;     /* hot magenta */
+    --amber:#ffb84d;       /* alert */
+    --cyan:#5ce6ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"JetBrains Mono",ui-monospace,monospace;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  body{font-feature-settings:"ss01","ss02"}
+  a{color:inherit;text-decoration:none}
+  .sans{font-family:"Space Grotesk",system-ui,sans-serif}
+
+  /* GLOBAL BG */
+  .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .bg .scan{
+    position:absolute;inset:0;
+    background-image: repeating-linear-gradient(0deg, rgba(124,244,140,.03) 0px, rgba(124,244,140,.03) 1px, transparent 1px, transparent 3px);
+    mix-blend-mode:overlay;opacity:.7;
+  }
+  .bg .scan-h{
+    position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(124,244,140,.4),transparent);
+    animation: scan 6s linear infinite;
+  }
+  @keyframes scan{0%{top:-2%;opacity:0}5%{opacity:1}95%{opacity:1}100%{top:102%;opacity:0}}
+  .bg .vignette{
+    position:absolute;inset:0;
+    background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.7) 95%);
+    pointer-events:none;
+  }
+  .bg .glow-m{
+    position:absolute;width:900px;height:900px;border-radius:50%;
+    background: radial-gradient(circle, rgba(255,58,168,.3), transparent 60%);
+    filter:blur(80px);
+    top:-200px;right:-200px;
+    animation: drift-m 24s ease-in-out infinite;
+  }
+  .bg .glow-g{
+    position:absolute;width:700px;height:700px;border-radius:50%;
+    background: radial-gradient(circle, rgba(124,244,140,.18), transparent 60%);
+    filter:blur(90px);
+    bottom:-100px;left:-150px;
+    animation: drift-g 20s ease-in-out infinite;
+  }
+  @keyframes drift-m{0%,100%{transform:translate(0,0)}50%{transform:translate(-100px,80px)}}
+  @keyframes drift-g{0%,100%{transform:translate(0,0)}50%{transform:translate(80px,-60px)}}
+
+  /* NAV */
+  .nav{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;
+    background:rgba(6,7,13,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--line-bright);
+    padding:0;border-radius:0;
+    display:flex;align-items:center;
+    font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:lowercase;
+    box-shadow:0 0 0 1px rgba(124,244,140,.06), 0 12px 40px rgba(0,0,0,.6);
+  }
+  .nav .logo{
+    font-family:"Space Grotesk";font-weight:700;font-size:16px;text-transform:lowercase;letter-spacing:-0.02em;
+    color:var(--green);padding:10px 18px;border-right:1px solid var(--line-bright);
+    display:flex;align-items:center;gap:8px;
+  }
+  .nav .logo::before{content:"[";color:var(--ink-dim)}
+  .nav .logo::after{content:"]";color:var(--ink-dim)}
+  .nav .logo .bl{width:8px;height:8px;background:var(--green);display:inline-block;animation:blink 1.2s steps(2,end) infinite;box-shadow:0 0 8px var(--green)}
+  @keyframes blink{50%{opacity:0}}
+  .nav a{padding:14px 16px;color:var(--ink-soft);border-right:1px solid var(--line);transition:color .2s,background .2s}
+  .nav a:hover{color:var(--green);background:rgba(124,244,140,.06)}
+  .nav .cta{color:var(--bg);background:var(--green);font-weight:500;padding:14px 18px;border-right:0;text-transform:lowercase}
+  .nav .cta:hover{background:#a4f7af;color:#000}
+  .nav .cta::before{content:"$ ";color:#0a0c14;opacity:.5}
+
+  .container{max-width:1280px;margin:0 auto;padding:0 28px;position:relative;z-index:2}
+
+  /* HERO */
+  .hero{padding:160px 0 60px;position:relative;z-index:2}
+  .hero .ascii{
+    color:var(--green);font-size:11px;line-height:1.1;letter-spacing:0;
+    margin-bottom:28px;opacity:.55;white-space:pre;text-shadow:0 0 6px rgba(124,244,140,.4);
+    font-family:"JetBrains Mono",monospace;
+  }
+  .hero .meta-line{
+    display:flex;align-items:center;gap:10px;color:var(--ink-dim);font-size:11px;letter-spacing:.06em;margin-bottom:28px;flex-wrap:wrap;
+  }
+  .hero .meta-line .br{color:var(--line-bright)}
+  .hero .meta-line b{color:var(--green);font-weight:500}
+  .hero .meta-line .pulse{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 8px var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  .hero h1{
+    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(48px,7.6vw,116px);line-height:.94;
+    letter-spacing:-0.045em;margin:0 0 28px;text-wrap:balance;max-width:18ch;text-transform:lowercase;
+  }
+  .hero h1 .green{color:var(--green);text-shadow:0 0 24px rgba(124,244,140,.4)}
+  .hero h1 .mg{color:var(--magenta);text-shadow:0 0 22px rgba(255,58,168,.5)}
+  .hero h1 .cur{
+    display:inline-block;width:.5em;height:.85em;vertical-align:-0.08em;background:var(--green);
+    animation:blink 1s steps(2,end) infinite;margin-left:.05em;
+    box-shadow:0 0 12px var(--green);
+  }
+  .hero h1 .outl{-webkit-text-stroke:1.5px var(--ink);color:transparent}
+
+  .hero .lede{
+    font-family:"JetBrains Mono",monospace;font-size:15px;line-height:1.55;color:var(--ink-soft);max-width:62ch;
+    margin:0 0 36px;letter-spacing:-0.005em;
+  }
+  .hero .lede b{color:var(--ink);font-weight:500}
+  .hero .lede em{color:var(--green);font-style:normal}
+  .hero .lede::before{content:"> ";color:var(--green);font-weight:500}
+
+  .hero .cta-row{display:flex;flex-wrap:wrap;gap:0;align-items:center;border:1px solid var(--line-bright);width:fit-content;background:rgba(0,0,0,.4)}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;padding:14px 22px;
+    font-family:"JetBrains Mono",monospace;font-weight:500;font-size:13px;letter-spacing:.04em;text-transform:lowercase;
+    transition: background .2s, color .2s;
+    cursor:pointer;border:0;
+  }
+  .btn.primary{background:var(--green);color:#02060a;border-right:1px solid var(--line-bright)}
+  .btn.primary:hover{background:#a4f7af}
+  .btn.primary::before{content:"$ ";opacity:.5}
+  .btn.ghost{background:transparent;color:var(--ink);padding:14px 22px}
+  .btn.ghost:hover{background:rgba(124,244,140,.08);color:var(--green)}
+  .btn.ghost::before{content:"# ";color:var(--ink-dim)}
+
+  /* HERO TERMINAL */
+  .term-wrap{margin:64px auto 0;max-width:1180px;position:relative}
+  .term-wrap::before{
+    content:"";position:absolute;left:50%;top:-40px;transform:translateX(-50%);
+    width:70%;height:200px;border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(124,244,140,.3), transparent 70%);
+    filter:blur(40px);z-index:-1;
+  }
+  .term{
+    border:1px solid var(--line-bright);background:rgba(2,4,8,.95);position:relative;overflow:hidden;
+    box-shadow: 0 0 0 1px rgba(124,244,140,.08), 0 40px 100px rgba(0,0,0,.7), inset 0 0 80px rgba(124,244,140,.04);
+  }
+  .term::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(124,244,140,.04) 2px, rgba(124,244,140,.04) 3px);
+    z-index:5;
+  }
+  .term .bar{
+    display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line-bright);
+    background:rgba(0,0,0,.5);font-size:11px;color:var(--ink-dim);letter-spacing:.08em;text-transform:uppercase;
+  }
+  .term .bar .l{display:flex;gap:14px;align-items:center}
+  .term .bar .l .id{color:var(--green);font-weight:500}
+  .term .bar .l .br{color:var(--line-bright)}
+  .term .bar .r{display:flex;gap:12px;align-items:center}
+  .term .bar .r span{padding:2px 7px;border:1px solid var(--line-bright)}
+  .term .bar .r .ok{color:var(--green);border-color:rgba(124,244,140,.3);background:rgba(124,244,140,.06)}
+
+  .term .body{display:grid;grid-template-columns:240px 1fr;min-height:520px;font-size:13px}
+  .term .side{border-right:1px solid var(--line);padding:14px 14px;background:rgba(0,0,0,.3);color:var(--ink-soft)}
+  .term .side .h{color:var(--ink-dim);font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin:14px 0 6px;display:flex;justify-content:space-between}
+  .term .side .h:first-child{margin-top:0}
+  .term .side .row{padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:12.5px;letter-spacing:-0.005em}
+  .term .side .row::before{content:"·";color:var(--ink-dim);width:8px;display:inline-block}
+  .term .side .row:hover{color:var(--ink);background:rgba(255,255,255,.02)}
+  .term .side .row.on{color:var(--green);background:rgba(124,244,140,.06)}
+  .term .side .row.on::before{content:">";color:var(--green)}
+  .term .side .row .pill{margin-left:auto;font-size:10px;padding:1px 5px;border:1px solid var(--line-bright);color:var(--ink-dim)}
+  .term .side .row.on .pill{color:var(--green);border-color:rgba(124,244,140,.3)}
+
+  .term .main{padding:18px 20px;display:flex;flex-direction:column;gap:14px;color:var(--ink);position:relative}
+  .term .main .ln{font-size:13px;line-height:1.55;color:var(--ink-soft);display:flex;gap:14px;letter-spacing:-0.005em}
+  .term .main .ln .pfx{color:var(--ink-dim);user-select:none;flex-shrink:0;width:24px;text-align:right}
+  .term .main .ln .pmt{color:var(--green);user-select:none;flex-shrink:0}
+  .term .main .ln.cmd{color:var(--ink)}
+  .term .main .ln.cmd b{color:var(--green);font-weight:500}
+  .term .main .ln.out{color:var(--ink-soft);padding-left:38px}
+  .term .main .ln.ok{color:var(--green);padding-left:38px}
+  .term .main .ln.warn{color:var(--amber);padding-left:38px}
+  .term .main .ln.info{color:var(--cyan);padding-left:38px}
+  .term .main .ln.mg{color:var(--magenta);padding-left:38px}
+  .term .main .cursor-line{display:flex;gap:14px;align-items:center;color:var(--ink)}
+  .term .main .cursor-line .pfx{color:var(--ink-dim);user-select:none;flex-shrink:0;width:24px;text-align:right}
+  .term .main .cursor-line .pmt{color:var(--green)}
+  .term .main .cursor-line .cur{display:inline-block;width:9px;height:16px;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1s steps(2,end) infinite;vertical-align:-3px;margin-left:6px}
+
+  .term .progress{margin-top:8px;padding-left:38px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-soft);letter-spacing:0}
+  .term .progress .row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+  .term .progress .bar2{flex:1;height:6px;background:var(--line);overflow:hidden;position:relative}
+  .term .progress .bar2 .fill{height:100%;background:linear-gradient(90deg,var(--green),#a4f7af);box-shadow:0 0 8px rgba(124,244,140,.5)}
+  .term .progress .bar2.mg .fill{background:linear-gradient(90deg,var(--magenta),#ff7ac4);box-shadow:0 0 8px rgba(255,58,168,.5)}
+  .term .progress .bar2.cy .fill{background:linear-gradient(90deg,var(--cyan),#9cebff);box-shadow:0 0 8px rgba(92,230,255,.5)}
+  .term .progress .pct{color:var(--ink);font-weight:500;width:50px;text-align:right}
+
+  /* LOGOS */
+  .logos{padding:60px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(0,0,0,.4);margin-top:80px;position:relative;z-index:2}
+  .logos .lead{text-align:center;font-size:11px;color:var(--ink-dim);letter-spacing:.18em;text-transform:uppercase;margin:0 0 32px}
+  .logos .lead::before{content:"// "}
+  .logos .lead::after{content:" //"}
+  .logos .marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+  .logos .track{display:flex;gap:80px;animation:slide 36s linear infinite;width:max-content}
+  @keyframes slide{to{transform:translateX(-50%)}}
+  .logo-item{display:flex;align-items:center;gap:12px;font-family:"JetBrains Mono",monospace;font-size:18px;color:var(--ink-soft);white-space:nowrap;flex-shrink:0;font-weight:500;letter-spacing:.02em}
+  .logo-item .sym{
+    width:28px;height:28px;border:1px solid var(--line-bright);display:grid;place-items:center;
+    font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--green);background:rgba(124,244,140,.04);
+  }
+  .logo-item:nth-child(3n) .sym{color:var(--magenta);background:rgba(255,58,168,.04);border-color:rgba(255,58,168,.2)}
+  .logo-item:nth-child(5n) .sym{color:var(--cyan);background:rgba(92,230,255,.04);border-color:rgba(92,230,255,.2)}
+
+  /* SECTION */
+  section{padding:120px 0 60px;position:relative;z-index:2}
+  .sec-head{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:56px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:24px}
+  .sec-head .num{
+    font-size:11px;color:var(--green);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:10px;
+  }
+  .sec-head .num::before{content:""}
+  .sec-head h2{
+    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(40px,5.2vw,76px);line-height:.96;letter-spacing:-0.04em;margin:0;text-wrap:balance;text-transform:lowercase;
+  }
+  .sec-head h2 .green{color:var(--green);text-shadow:0 0 20px rgba(124,244,140,.3)}
+  .sec-head h2 .mg{color:var(--magenta);text-shadow:0 0 20px rgba(255,58,168,.3)}
+  .sec-head h2 .outl{-webkit-text-stroke:1.5px var(--ink);color:transparent}
+  .sec-head .right{font-size:13px;color:var(--ink-soft);max-width:36ch;line-height:1.55;letter-spacing:-0.005em}
+  .sec-head .right::before{content:"// ";color:var(--ink-dim)}
+
+  /* FEATURE GRID */
+  .feature-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border:1px solid var(--line)}
+  .fcard{
+    grid-column:span 2;
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:32px 28px;position:relative;background:rgba(0,0,0,.3);
+    transition:background .35s,color .35s;
+    min-height:380px;display:flex;flex-direction:column;gap:18px;
+  }
+  .fcard:hover{background:rgba(124,244,140,.04)}
+  .fcard:nth-child(3n){border-right:0}
+  .fcard:nth-child(n+4){border-bottom:0}
+  .fcard.big{grid-column:span 4;flex-direction:row;align-items:stretch;gap:32px}
+  .fcard.big > .l{flex:0 0 38%;display:flex;flex-direction:column;gap:18px}
+  .fcard.big > .r{flex:1;border-left:1px solid var(--line);padding-left:32px;display:flex;align-items:center}
+  .fcard .num{font-size:11px;color:var(--ink-dim);letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
+  .fcard .num .id{color:var(--green)}
+  .fcard .num .id::before{content:"["}
+  .fcard .num .id::after{content:"]"}
+  .fcard .num .tag{padding:2px 8px;border:1px solid var(--line-bright);color:var(--ink-soft)}
+  .fcard h3{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:30px;line-height:1.02;letter-spacing:-0.03em;margin:0;max-width:16ch;text-transform:lowercase}
+  .fcard h3 .green{color:var(--green)}
+  .fcard h3 .mg{color:var(--magenta)}
+  .fcard p{font-size:13.5px;line-height:1.6;color:var(--ink-soft);margin:0;max-width:42ch;letter-spacing:-0.005em}
+  .fcard.big h3{font-size:42px;max-width:18ch}
+
+  /* mini terminal in feature */
+  .mini-term{
+    flex:1;border:1px solid var(--line-bright);background:rgba(0,0,0,.5);padding:14px 16px;
+    font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;
+  }
+  .mini-term::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,transparent 0,transparent 2px,rgba(124,244,140,.04) 2px,rgba(124,244,140,.04) 3px);
+  }
+  .mini-term .ln{display:flex;gap:8px;align-items:flex-start;position:relative;z-index:1}
+  .mini-term .ln .pfx{color:var(--ink-dim);user-select:none;flex-shrink:0;width:18px;text-align:right;font-size:11px}
+  .mini-term .ln .pmt{color:var(--green);user-select:none;flex-shrink:0}
+  .mini-term .ln b{color:var(--ink);font-weight:500}
+  .mini-term .ln.ok{color:var(--green)}
+  .mini-term .ln.mg{color:var(--magenta)}
+  .mini-term .ln.cy{color:var(--cyan)}
+
+  .fcard .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;font-size:11px;color:var(--ink-soft);letter-spacing:.04em}
+  .fcard .meta-row span{padding:4px 9px;border:1px solid var(--line-bright);background:rgba(0,0,0,.3)}
+  .fcard .meta-row span b{color:var(--green);font-weight:500}
+
+  /* SHOWCASE */
+  .showcase{padding:140px 0;position:relative;z-index:2}
+  .showcase .filter-bar{
+    display:flex;gap:0;justify-content:center;margin-bottom:32px;
+    border:1px solid var(--line-bright);width:fit-content;margin-left:auto;margin-right:auto;background:rgba(0,0,0,.4);
+  }
+  .showcase .filt{padding:10px 22px;cursor:pointer;font-size:12px;color:var(--ink-soft);letter-spacing:.06em;text-transform:lowercase;border-right:1px solid var(--line-bright);transition:color .2s,background .2s}
+  .showcase .filt:last-child{border-right:0}
+  .showcase .filt.on{color:var(--bg);background:var(--green)}
+  .showcase .filt:not(.on):hover{color:var(--green);background:rgba(124,244,140,.06)}
+  .showcase .filt::before{content:"# ";opacity:.5}
+  .showcase .filt.on::before{content:"$ "}
+
+  .big-term{
+    border:1px solid var(--line-bright);background:rgba(2,4,8,.95);overflow:hidden;position:relative;
+    box-shadow:0 0 0 1px rgba(124,244,140,.06), 0 60px 120px rgba(0,0,0,.7), inset 0 0 80px rgba(124,244,140,.03);
+  }
+  .big-term::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:repeating-linear-gradient(0deg,transparent 0,transparent 2px,rgba(124,244,140,.04) 2px,rgba(124,244,140,.04) 3px);
+  }
+  .big-term .bar{padding:10px 16px;border-bottom:1px solid var(--line-bright);background:rgba(0,0,0,.5);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-dim);letter-spacing:.08em;text-transform:uppercase}
+  .big-term .bar .l{display:flex;gap:14px;align-items:center}
+  .big-term .bar .l b{color:var(--green);font-weight:500}
+  .big-term .bar .r{display:flex;gap:10px}
+  .big-term .bar .r span{padding:2px 8px;border:1px solid var(--line-bright)}
+  .big-term .bar .r .ok{color:var(--green);border-color:rgba(124,244,140,.25);background:rgba(124,244,140,.06)}
+
+  .big-term .pane{display:none;min-height:600px;padding:24px}
+  .big-term .pane.on{display:block}
+
+  /* analytics pane — phosphor charts */
+  .pane.metrics{display:none;grid-template-columns:1fr;gap:18px}
+  .pane.metrics.on{display:grid}
+  .pane.metrics .head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px}
+  .pane.metrics .head h4{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:22px;margin:0;letter-spacing:-0.02em;text-transform:lowercase;color:var(--ink)}
+  .pane.metrics .head .pillrow{display:flex;gap:8px;font-size:11px}
+  .pane.metrics .head .pillrow span{padding:5px 12px;border:1px solid var(--line-bright);color:var(--ink-soft);letter-spacing:.06em}
+  .pane.metrics .head .pillrow .on{background:var(--green);color:#02060a;border-color:var(--green)}
+  .pane.metrics .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
+  .pane.metrics .stat{padding:18px 20px;border-right:1px solid var(--line);background:rgba(0,0,0,.3);position:relative}
+  .pane.metrics .stat:last-child{border-right:0}
+  .pane.metrics .stat .l{font-size:11px;color:var(--ink-dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .pane.metrics .stat .v{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:34px;letter-spacing:-0.03em;line-height:1;color:var(--ink)}
+  .pane.metrics .stat .v .g{color:var(--green);font-size:13px;margin-left:8px;letter-spacing:0;font-family:"JetBrains Mono",monospace;font-weight:400}
+  .pane.metrics .stat .v .r{color:var(--magenta)}
+  .pane.metrics .stat.mg .v{color:var(--magenta);text-shadow:0 0 16px rgba(255,58,168,.4)}
+  .pane.metrics .stat.cy .v{color:var(--cyan)}
+  .pane.metrics .stat.gr .v{color:var(--green);text-shadow:0 0 16px rgba(124,244,140,.4)}
+  .pane.metrics .chart-wrap{border:1px solid var(--line);background:rgba(0,0,0,.3);padding:22px;min-height:340px}
+  .pane.metrics .chart-wrap h5{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:16px;letter-spacing:-0.02em;margin:0 0 14px;text-transform:lowercase;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  .pane.metrics .chart-wrap h5 .leg{font-size:11px;color:var(--ink-soft);font-weight:400;font-family:"JetBrains Mono",monospace;letter-spacing:.04em;display:flex;gap:14px;text-transform:none}
+  .pane.metrics .chart-wrap h5 .leg span{display:flex;align-items:center;gap:6px}
+  .pane.metrics .chart-wrap h5 .leg .d{width:12px;height:2px;background:var(--green);box-shadow:0 0 6px var(--green)}
+  .pane.metrics .chart-wrap h5 .leg .d.m{background:var(--magenta);box-shadow:0 0 6px var(--magenta)}
+  .pane.metrics .chart-wrap h5 .leg .d.c{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+
+  /* deploy log pane */
+  .pane.deploy{display:none;font-size:13px;color:var(--ink-soft);line-height:1.6;letter-spacing:-0.005em;flex-direction:column;gap:2px}
+  .pane.deploy.on{display:flex}
+  .pane.deploy .ln{display:flex;gap:14px;align-items:flex-start}
+  .pane.deploy .ln .ts{color:var(--ink-dim);flex-shrink:0;font-size:11px;padding-top:2px}
+  .pane.deploy .ln .lvl{flex-shrink:0;font-size:11px;padding:1px 7px;background:rgba(0,0,0,.4);border:1px solid var(--line-bright);min-width:50px;text-align:center;letter-spacing:.06em;text-transform:uppercase}
+  .pane.deploy .ln .lvl.info{color:var(--cyan);border-color:rgba(92,230,255,.25)}
+  .pane.deploy .ln .lvl.ok{color:var(--green);border-color:rgba(124,244,140,.25)}
+  .pane.deploy .ln .lvl.warn{color:var(--amber);border-color:rgba(255,184,77,.25)}
+  .pane.deploy .ln .lvl.err{color:var(--magenta);border-color:rgba(255,58,168,.25)}
+  .pane.deploy .ln .msg{flex:1;color:var(--ink)}
+  .pane.deploy .ln .msg b{color:var(--green);font-weight:500}
+  .pane.deploy .ln .msg em{color:var(--magenta);font-style:normal}
+  .pane.deploy .ln.bigmsg{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+
+  /* agent pane */
+  .pane.repl{display:none;grid-template-columns:240px 1fr;gap:0}
+  .pane.repl.on{display:grid}
+  .pane.repl .l{border-right:1px solid var(--line);padding-right:18px;display:flex;flex-direction:column;gap:6px}
+  .pane.repl .l h5{font-size:11px;color:var(--ink-dim);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+  .pane.repl .l h5:not(:first-child){margin-top:12px}
+  .pane.repl .l .row{padding:6px 10px;font-size:13px;color:var(--ink-soft);cursor:pointer;display:flex;align-items:center;gap:8px}
+  .pane.repl .l .row::before{content:"·";color:var(--ink-dim);font-weight:700}
+  .pane.repl .l .row.on{color:var(--green);background:rgba(124,244,140,.06)}
+  .pane.repl .l .row.on::before{content:">";color:var(--green)}
+  .pane.repl .l .row .pill{margin-left:auto;font-size:10px;padding:1px 5px;border:1px solid var(--line-bright);color:var(--ink-dim)}
+  .pane.repl .l .row.on .pill{color:var(--green);border-color:rgba(124,244,140,.3)}
+  .pane.repl .r{padding-left:24px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.55;letter-spacing:-0.005em}
+  .pane.repl .ln{display:flex;gap:14px;align-items:flex-start}
+  .pane.repl .ln .pfx{color:var(--ink-dim);user-select:none;flex-shrink:0;width:24px;text-align:right;padding-top:2px}
+  .pane.repl .ln .pmt{color:var(--green);user-select:none;flex-shrink:0;padding-top:2px}
+  .pane.repl .ln.you .pmt{color:var(--cyan)}
+  .pane.repl .ln.bot .pmt{color:var(--magenta)}
+  .pane.repl .ln .content{flex:1;color:var(--ink)}
+  .pane.repl .ln .content b{color:var(--green);font-weight:500}
+  .pane.repl .ln .content em{color:var(--magenta);font-style:normal}
+  .pane.repl .ln .content code{background:rgba(124,244,140,.08);color:var(--green);padding:1px 6px;border:1px solid rgba(124,244,140,.2);font-size:12px}
+  .pane.repl .composer{display:flex;border:1px solid var(--line-bright);background:rgba(0,0,0,.4);align-items:center;margin-top:12px}
+  .pane.repl .composer .pmt{padding:10px 14px;color:var(--green);border-right:1px solid var(--line-bright)}
+  .pane.repl .composer input{flex:1;background:transparent;border:0;color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;outline:none;padding:10px 14px;letter-spacing:-0.005em}
+  .pane.repl .composer input::placeholder{color:var(--ink-dim)}
+  .pane.repl .composer .cur{display:inline-block;width:9px;height:14px;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1s steps(2,end) infinite;margin-right:14px}
+
+  /* TESTIMONIALS */
+  .wall{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);background:rgba(0,0,0,.3)}
+  .quote{
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:28px 26px;
+    display:flex;flex-direction:column;gap:18px;transition:background .35s;position:relative;
+  }
+  .quote:hover{background:rgba(124,244,140,.04)}
+  .quote:nth-child(3n){border-right:0}
+  .quote:nth-child(n+4){border-bottom:0}
+  .quote .mark{font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--green);letter-spacing:.1em}
+  .quote .mark::before{content:"$ cat /testimonials/"}
+  .quote p{font-family:"Space Grotesk",sans-serif;font-size:18px;line-height:1.4;margin:0;color:var(--ink);letter-spacing:-0.015em;text-wrap:pretty;flex:1}
+  .quote .who{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px dashed var(--line);font-size:12px;color:var(--ink-dim);letter-spacing:.04em}
+  .quote .who .av{width:32px;height:32px;border:1px solid var(--green);display:grid;place-items:center;font-size:12px;color:var(--green);background:rgba(124,244,140,.06);flex-shrink:0;font-weight:500}
+  .quote .who.mg .av{border-color:var(--magenta);color:var(--magenta);background:rgba(255,58,168,.06)}
+  .quote .who.cy .av{border-color:var(--cyan);color:var(--cyan);background:rgba(92,230,255,.06)}
+  .quote .who .info{display:flex;flex-direction:column;gap:1px}
+  .quote .who .info b{font-family:"Space Grotesk",sans-serif;font-weight:500;color:var(--ink);font-size:14px;letter-spacing:-0.01em}
+  .quote.feat{grid-column:span 2}
+  .quote.feat p{font-size:22px;line-height:1.35}
+
+  /* FINAL CTA */
+  .final{padding:160px 0 100px;text-align:center;position:relative;z-index:2;overflow:hidden}
+  .final::before{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80%;height:500px;
+    background:radial-gradient(ellipse at center, rgba(124,244,140,.18), transparent 60%);filter:blur(60px);z-index:-1;
+  }
+  .final .badge{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(124,244,140,.3);background:rgba(124,244,140,.06);padding:7px 14px;font-size:12px;letter-spacing:.06em;color:var(--green);margin-bottom:28px;text-transform:lowercase}
+  .final .badge .p{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 8px var(--green);animation:pulse 1.6s infinite}
+  .final h2{
+    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(56px,9.4vw,144px);line-height:.9;letter-spacing:-0.05em;
+    margin:0 auto 28px;max-width:14ch;text-wrap:balance;text-transform:lowercase;
+  }
+  .final h2 .green{color:var(--green);text-shadow:0 0 30px rgba(124,244,140,.4)}
+  .final h2 .mg{color:var(--magenta);text-shadow:0 0 30px rgba(255,58,168,.4)}
+  .final h2 .cur{display:inline-block;width:.42em;height:.7em;background:var(--green);vertical-align:-0.05em;animation:blink 1s steps(2,end) infinite;box-shadow:0 0 16px var(--green);margin-left:.1em}
+  .final p{font-size:16px;line-height:1.55;color:var(--ink-soft);max-width:54ch;margin:0 auto 32px;font-family:"JetBrains Mono",monospace;letter-spacing:-0.005em}
+  .final p::before{content:"> ";color:var(--green)}
+  .final .ctas{display:inline-flex;border:1px solid var(--line-bright);background:rgba(0,0,0,.5)}
+
+  /* FOOTER */
+  footer{padding:80px 0 32px;border-top:1px solid var(--line);background:rgba(0,0,0,.5);position:relative;z-index:2}
+  footer .top{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
+  footer .brand{display:flex;flex-direction:column;gap:14px}
+  footer .brand .logo{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:24px;letter-spacing:-0.03em;color:var(--green);text-transform:lowercase;display:flex;align-items:center;gap:8px}
+  footer .brand .logo .bl{width:10px;height:10px;background:var(--green);box-shadow:0 0 12px var(--green);animation:blink 1.2s steps(2,end) infinite}
+  footer .brand .logo::before{content:"[";color:var(--ink-dim);font-weight:400}
+  footer .brand .logo::after{content:"]";color:var(--ink-dim);font-weight:400}
+  footer .brand p{font-size:12.5px;line-height:1.6;color:var(--ink-soft);margin:0;max-width:32ch;letter-spacing:-0.005em}
+  footer .brand .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(124,244,140,.25);background:rgba(124,244,140,.06);padding:5px 11px;font-size:11px;color:var(--green);letter-spacing:.04em;width:fit-content}
+  footer .brand .pill .d{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green)}
+  footer .col h6{font-size:11px;color:var(--green);letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px;font-weight:500}
+  footer .col h6::before{content:"// "}
+  footer .col ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+  footer .col a{font-size:13px;color:var(--ink-soft);transition:color .2s;letter-spacing:-0.005em}
+  footer .col a:hover{color:var(--green)}
+  footer .col a::before{content:"· ";color:var(--ink-dim)}
+  footer .bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-top:24px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-dim);letter-spacing:.06em;text-transform:uppercase}
+  footer .bottom .links{display:flex;gap:18px}
+  footer .bottom .links a:hover{color:var(--green)}
+
+  @media (max-width:980px){
+    .nav a:not(.cta){display:none}
+    .nav{left:14px;right:14px;transform:none;justify-content:space-between;width:auto}
+    .term .body{grid-template-columns:1fr}
+    .term .side{display:none}
+    .feature-grid{grid-template-columns:1fr;border-right:0;border-bottom:0}
+    .fcard,.fcard.big{grid-column:span 1;flex-direction:column;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .fcard.big > .r{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px}
+    .pane.metrics .stats{grid-template-columns:repeat(2,1fr)}
+    .pane.metrics .stat:nth-child(2n){border-right:0}
+    .pane.metrics .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .pane.repl{grid-template-columns:1fr}
+    .pane.repl .l{border-right:0;border-bottom:1px solid var(--line);padding:0 0 14px}
+    .pane.repl .r{padding-left:0;padding-top:14px}
+    .wall{grid-template-columns:1fr;border-right:0;border-bottom:0}
+    .quote{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .quote.feat{grid-column:span 1}
+    footer .top{grid-template-columns:1fr 1fr;gap:28px}
+    .container{padding:0 18px}
+    .sec-head{flex-direction:column;align-items:flex-start;gap:14px}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="glow-m"></div>
+  <div class="glow-g"></div>
+  <div class="scan"></div>
+  <div class="scan-h"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <span class="logo"><span class="bl"></span>aumatix</span>
+  <a href="#features">~/platform</a>
+  <a href="#showcase">~/workspace</a>
+  <a href="#voices">~/customers</a>
+  <a href="#footer">~/company</a>
+  <a class="cta" href="#cta">book a call</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <pre class="ascii">┌─────────────────────────────────────────────┐
+│  AUMATIX // SYNTH-TERM v2.4.0 // booted     │
+└─────────────────────────────────────────────┘</pre>
+    <div class="meta-line">
+      <span><span class="pulse"></span> session · <b>aumx.live</b></span>
+      <span class="br">│</span>
+      <span>booked · <b>jul → sep '26</b></span>
+      <span class="br">│</span>
+      <span>slots · <b>2 open</b></span>
+      <span class="br">│</span>
+      <span>reply · <b>≤24h</b></span>
+    </div>
+    <h1>
+      we ship <span class="green">software</span>,<br/>
+      &amp; the <span class="mg">agents</span> that<br/>
+      run it for you<span class="cur"></span>
+    </h1>
+    <p class="lede">
+      <b>aumatix</b> is a small studio in rawalpindi / islamabad building web experiences, <em>ai agents</em> and automation systems for ambitious teams. one studio, one timeline, one bill — strategy through ops.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="#cta">start a project</a>
+      <a class="btn ghost" href="#showcase">cat ./work</a>
+    </div>
+
+    <!-- HERO TERMINAL -->
+    <div class="term-wrap">
+      <div class="term">
+        <div class="bar">
+          <div class="l">
+            <span class="id">aumatix@hessen-ledger</span>
+            <span class="br">│</span>
+            <span>~/sprint-14</span>
+            <span class="br">│</span>
+            <span>main</span>
+          </div>
+          <div class="r">
+            <span class="ok">● live</span>
+            <span>262ms</span>
+            <span>v2.4.0</span>
+          </div>
+        </div>
+        <div class="body">
+          <aside class="side">
+            <div class="h"><span>~/projects</span><span>12</span></div>
+            <div class="row on">hessen-ledger<span class="pill">14</span></div>
+            <div class="row">vesper-grids<span class="pill">04</span></div>
+            <div class="row">folio-paper<span class="pill">02</span></div>
+            <div class="row">quill-health<span class="pill">06</span></div>
+            <div class="row">tessera-labs<span class="pill">01</span></div>
+            <div class="h" style="margin-top:18px"><span>~/agents</span><span>5</span></div>
+            <div class="row on">memo-drafter<span class="pill">live</span></div>
+            <div class="row">triage-bot<span class="pill">live</span></div>
+            <div class="row">research-cite<span class="pill">beta</span></div>
+            <div class="row">brenda-ops<span class="pill">live</span></div>
+            <div class="row">standup-digest<span class="pill">cron</span></div>
+          </aside>
+          <main class="main">
+            <div class="ln cmd"><span class="pfx">01</span><span class="pmt">$</span><span>aumatix run <b>memo-drafter</b> --topic="q3 compliance" --scope=eu --flag-ambiguous</span></div>
+            <div class="ln info"><span class="pfx">02</span><span>[i] pulling sources from corpus · 14,213 docs indexed</span></div>
+            <div class="ln out"><span class="pfx">03</span><span>    └ matched 27 candidates · ranked by 2024 GDPR amendments</span></div>
+            <div class="ln info"><span class="pfx">04</span><span>[i] drafting memo · model=claude-sonnet-4 · eval=harness-v3</span></div>
+            <div class="progress">
+              <div class="row"><span>retrieval</span><div class="bar2"><div class="fill" style="width:100%"></div></div><span class="pct">100%</span></div>
+              <div class="row"><span>drafting</span><div class="bar2 mg"><div class="fill" style="width:88%"></div></div><span class="pct">88%</span></div>
+              <div class="row"><span>eval pass</span><div class="bar2 cy"><div class="fill" style="width:92%"></div></div><span class="pct">92%</span></div>
+            </div>
+            <div class="ln ok"><span class="pfx">05</span><span>[✓] draft complete in 96.4s · 3 ambiguous clauses flagged</span></div>
+            <div class="ln warn"><span class="pfx">06</span><span>[!] §4.1 data residency — recommend legal review</span></div>
+            <div class="ln warn"><span class="pfx">07</span><span>[!] §6.3 transfer mechanisms — see HSN-014, HSN-017</span></div>
+            <div class="ln mg"><span class="pfx">08</span><span>[→] memo saved · hessen/memos/2026-q3-eu.md · ready for review</span></div>
+            <div class="ln cmd"><span class="pfx">09</span><span class="pmt">$</span><span>aumatix open <b>hessen/memos/2026-q3-eu.md</b></span></div>
+            <div class="cursor-line"><span class="pfx">10</span><span class="pmt">$</span><span class="cur"></span></div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGOS -->
+<div class="logos">
+  <div class="container">
+    <p class="lead">trusted by ambitious teams · 104 since 2021</p>
+    <div class="marquee"><div class="track" id="logo-track"></div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <div class="sec-head">
+      <div class="left">
+        <span class="num"># 01 / capabilities</span>
+        <h2>one studio.<br/><span class="green">every</span> layer of <span class="outl">the</span> build.</h2>
+      </div>
+      <p class="right">each engagement is custom. pick the layers you need — or take the full stack, from strategy through ops.</p>
+    </div>
+
+    <div class="feature-grid">
+
+      <article class="fcard big">
+        <div class="l">
+          <div class="num"><span class="id">a · websites</span><span class="tag">04 — 06 wks</span></div>
+          <h3>marketing sites &amp; product surfaces, <span class="green">hand-built</span>.</h3>
+          <p>bespoke brand systems, headless commerce, editorial platforms. designed in the browser, shipped to a real URL by week four. lighthouse-tuned and SEO-clean.</p>
+          <div class="meta-row">
+            <span>from <b>$24k</b></span>
+            <span>nextjs · astro · sanity</span>
+            <span>lighthouse <b>≥96</b></span>
+          </div>
+        </div>
+        <div class="r">
+          <div class="mini-term">
+            <div class="ln"><span class="pfx">01</span><span class="pmt">$</span><span>aumatix scaffold <b>hessen/website</b> --template=editorial</span></div>
+            <div class="ln cy">[i] scaffolding · 24 components · 8 routes</div>
+            <div class="ln">[i] installing tokens · type · spacing · color</div>
+            <div class="ln">[i] connecting cms · sanity · 12 schemas</div>
+            <div class="ln ok">[✓] deployed to preview · hessen.aumx.dev</div>
+            <div class="ln"><span class="pfx">02</span><span class="pmt">$</span><span>aumatix lighthouse <b>--prod</b></span></div>
+            <div class="ln ok">[✓] perf 98 · a11y 100 · best-prac 100 · seo 100</div>
+            <div class="ln mg">[→] ready for content load · awaiting client review</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="fcard">
+        <div class="num"><span class="id">b · ai agents</span><span class="tag">06 wks +</span></div>
+        <h3>agents that <span class="mg">earn their seat</span>.</h3>
+        <p>custom agents for support, research and internal tooling. role, guardrails and team seams — not just the prompt.</p>
+        <div class="meta-row">
+          <span>from <b>$6k/mo</b></span>
+          <span>eval harness incl.</span>
+        </div>
+      </article>
+
+      <article class="fcard">
+        <div class="num"><span class="id">c · automation</span><span class="tag">03 — 08 wks</span></div>
+        <h3>plumbing that <span class="green">runs itself</span>.</h3>
+        <p>we connect your tools so the boring work runs quietly. crm, billing, content, ops. observable, documented, owned by you.</p>
+        <div class="meta-row">
+          <span>from <b>$12k</b></span>
+          <span>n8n · temporal · custom</span>
+        </div>
+      </article>
+
+      <article class="fcard">
+        <div class="num"><span class="id">d · discovery</span><span class="tag">01 wk</span></div>
+        <h3>one-page brief, not a 60-slide deck.</h3>
+        <p>we interview the people closest to the problem &amp; leave you with a brief you can act on monday.</p>
+        <div class="meta-row">
+          <span><b>$4k</b> · flat</span>
+        </div>
+      </article>
+
+      <article class="fcard">
+        <div class="num"><span class="id">e · retainer</span><span class="tag">monthly</span></div>
+        <h3>long-term care for <span class="mg">shipped things</span>.</h3>
+        <p>content refreshes, a/b tests, agent re-tuning. the thing keeps earning.</p>
+        <div class="meta-row">
+          <span>from <b>$3k/mo</b></span>
+          <span>cancel anytime</span>
+        </div>
+      </article>
+
+      <article class="fcard">
+        <div class="num"><span class="id">f · aumatix labs</span><span class="tag">side</span></div>
+        <h3>experiments we build for our own fun.</h3>
+        <p>side projects that occasionally become products. sometimes become postcards.</p>
+        <div class="meta-row">
+          <span>open source · selected</span>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- SHOWCASE -->
+<section id="showcase" class="showcase">
+  <div class="container">
+    <div class="sec-head">
+      <div class="left">
+        <span class="num"># 02 / the aumatix workspace</span>
+        <h2>everything we build,<br/>in <span class="green">one terminal</span>.</h2>
+      </div>
+      <p class="right">metrics, deploy logs, agent repls — your project lives in one workspace, not five notion pages and a slack channel.</p>
+    </div>
+
+    <div class="filter-bar" role="tablist">
+      <div class="filt on" data-pane="metrics">metrics</div>
+      <div class="filt" data-pane="deploy">deploy.log</div>
+      <div class="filt" data-pane="repl">agent.repl</div>
+    </div>
+
+    <div class="big-term">
+      <div class="bar">
+        <div class="l">
+          <span><b>aumx</b>@workspace</span>
+          <span class="br" id="bm-path">~/hessen-ledger/metrics</span>
+        </div>
+        <div class="r">
+          <span class="ok">● connected</span>
+          <span>262ms</span>
+          <span>v2.4.0</span>
+        </div>
+      </div>
+
+      <!-- METRICS PANE -->
+      <div class="pane metrics on" data-pane="metrics">
+        <div class="head">
+          <h4># hessen-ledger · last 90 days</h4>
+          <div class="pillrow"><span class="on">90d</span><span>30d</span><span>7d</span><span>24h</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat gr">
+            <div class="l">conversion</div>
+            <div class="v">12.4%<span class="g">+3.2pt</span></div>
+          </div>
+          <div class="stat mg">
+            <div class="l">memo agent pass</div>
+            <div class="v">92.1%<span class="g">+5.4pt</span></div>
+          </div>
+          <div class="stat cy">
+            <div class="l">hours saved/mo</div>
+            <div class="v">+184<span class="g">hrs</span></div>
+          </div>
+          <div class="stat">
+            <div class="l">avg response</div>
+            <div class="v">96s<span class="g">-41%</span></div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <h5>
+            workspace activity
+            <span class="leg">
+              <span><span class="d"></span>sessions</span>
+              <span><span class="d m"></span>agent runs</span>
+              <span><span class="d c"></span>automations</span>
+            </span>
+          </h5>
+          <svg viewBox="0 0 800 280" preserveAspectRatio="none" style="width:100%;height:280px;display:block">
+            <defs>
+              <pattern id="grid" width="40" height="35" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 35" fill="none" stroke="#1a1d28" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="g-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7cf48c" stop-opacity=".3"/>
+                <stop offset="1" stop-color="#7cf48c" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="m-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff3aa8" stop-opacity=".22"/>
+                <stop offset="1" stop-color="#ff3aa8" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="c-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#5ce6ff" stop-opacity=".22"/>
+                <stop offset="1" stop-color="#5ce6ff" stop-opacity="0"/>
+              </linearGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="800" height="280" fill="url(#grid)"/>
+            <!-- cyan -->
+            <path d="M0,230 L80,220 L160,210 L240,200 L320,180 L400,190 L480,170 L560,160 L640,140 L720,130 L800,120 L800,280 L0,280 Z" fill="url(#c-fill)"/>
+            <path d="M0,230 L80,220 L160,210 L240,200 L320,180 L400,190 L480,170 L560,160 L640,140 L720,130 L800,120" stroke="#5ce6ff" stroke-width="1.5" fill="none" filter="url(#glow)"/>
+            <!-- magenta -->
+            <path d="M0,210 L80,195 L160,185 L240,160 L320,175 L400,140 L480,130 L560,110 L640,100 L720,80 L800,70 L800,280 L0,280 Z" fill="url(#m-fill)"/>
+            <path d="M0,210 L80,195 L160,185 L240,160 L320,175 L400,140 L480,130 L560,110 L640,100 L720,80 L800,70" stroke="#ff3aa8" stroke-width="1.5" fill="none" filter="url(#glow)"/>
+            <!-- green -->
+            <path d="M0,180 L80,170 L160,150 L240,130 L320,140 L400,110 L480,90 L560,80 L640,55 L720,40 L800,30 L800,280 L0,280 Z" fill="url(#g-fill)"/>
+            <path d="M0,180 L80,170 L160,150 L240,130 L320,140 L400,110 L480,90 L560,80 L640,55 L720,40 L800,30" stroke="#7cf48c" stroke-width="2" fill="none" filter="url(#glow)"/>
+            <circle cx="800" cy="30" r="4" fill="#7cf48c" filter="url(#glow)"/>
+            <circle cx="800" cy="30" r="10" fill="#7cf48c" opacity=".3"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- DEPLOY LOG PANE -->
+      <div class="pane deploy" data-pane="deploy">
+        <div class="ln"><span class="ts">14:23:01</span><span class="lvl info">INFO</span><span class="msg">> aumatix deploy <b>hessen-ledger@v2.4.0</b> --env=production</span></div>
+        <div class="ln"><span class="ts">14:23:01</span><span class="lvl info">INFO</span><span class="msg">  Authenticated as <b>maya@hessen.com</b> · team: hessen-ops</span></div>
+        <div class="ln"><span class="ts">14:23:02</span><span class="lvl info">INFO</span><span class="msg">  Bundle size: <b>184.3 kB</b> gzipped · 14 chunks · 0 errors</span></div>
+        <div class="ln"><span class="ts">14:23:04</span><span class="lvl ok">OK</span><span class="msg">  Build complete in 2.4s · cache hit 78%</span></div>
+        <div class="ln"><span class="ts">14:23:05</span><span class="lvl info">INFO</span><span class="msg">  Running pre-deploy checks · 24 tests · 4 evals</span></div>
+        <div class="ln"><span class="ts">14:23:08</span><span class="lvl ok">OK</span><span class="msg">  All tests passed · coverage <b>87.4%</b></span></div>
+        <div class="ln"><span class="ts">14:23:09</span><span class="lvl warn">WARN</span><span class="msg">  memo-drafter eval: 92.1% pass (threshold 90%) · <em>3 edge cases flagged</em></span></div>
+        <div class="ln"><span class="ts">14:23:09</span><span class="lvl info">INFO</span><span class="msg">  Edge cases logged to <b>hessen/evals/2026-q3.jsonl</b> for review</span></div>
+        <div class="ln"><span class="ts">14:23:11</span><span class="lvl info">INFO</span><span class="msg">  Pushing to edge · 14 regions · iad1 · sfo1 · fra1 · sin1 · syd1 · ...</span></div>
+        <div class="ln"><span class="ts">14:23:23</span><span class="lvl ok">OK</span><span class="msg">  Edge propagation complete · all regions healthy</span></div>
+        <div class="ln"><span class="ts">14:23:24</span><span class="lvl info">INFO</span><span class="msg">  Warming caches · home / / projects / agents / settings</span></div>
+        <div class="ln"><span class="ts">14:23:26</span><span class="lvl ok">OK</span><span class="msg">  Cache warm · ttfb p50 = <b>82ms</b> · p95 = 184ms</span></div>
+        <div class="ln"><span class="ts">14:23:27</span><span class="lvl info">INFO</span><span class="msg">  Migrating database · 4 statements · 0 destructive</span></div>
+        <div class="ln"><span class="ts">14:23:28</span><span class="lvl ok">OK</span><span class="msg">  Migration <b>2026_05_22_add_audit_log</b> applied · 0 errors</span></div>
+        <div class="ln"><span class="ts">14:23:29</span><span class="lvl info">INFO</span><span class="msg">  Notifying #ship-log on Slack · 4 watchers tagged</span></div>
+        <div class="ln bigmsg"><span class="ts">14:23:30</span><span class="lvl ok">DONE</span><span class="msg">  Deployed <b>hessen-ledger@v2.4.0</b> to production · 28.6s total · <em>0 incidents</em></span></div>
+        <div class="ln"><span class="ts">14:23:30</span><span class="lvl info">INFO</span><span class="msg">  Live at <b>https://hessen.com</b> · monitoring enabled · auto-rollback armed</span></div>
+      </div>
+
+      <!-- REPL PANE -->
+      <div class="pane repl" data-pane="repl">
+        <div class="l">
+          <h5>~/agents</h5>
+          <div class="row on">memo-drafter<span class="pill">live</span></div>
+          <div class="row">triage-bot<span class="pill">live</span></div>
+          <div class="row">research-cite<span class="pill">beta</span></div>
+          <div class="row">brenda-ops<span class="pill">live</span></div>
+          <div class="row">standup-digest<span class="pill">cron</span></div>
+          <h5>~/tools</h5>
+          <div class="row">hessen-corpus<span class="pill">14k</span></div>
+          <div class="row">linear-write<span class="pill">ok</span></div>
+          <div class="row">slack-notify<span class="pill">ok</span></div>
+          <div class="row">stripe-read<span class="pill">ok</span></div>
+        </div>
+        <div class="r">
+          <div class="ln you"><span class="pfx">01</span><span class="pmt">you ></span><span class="content">draft the q3 compliance memo for the eu subsidiary. focus on the 2024 gdpr amendments and flag anything ambiguous.</span></div>
+          <div class="ln bot"><span class="pfx">02</span><span class="pmt">mem ></span><span class="content">pulled <code>14</code> source docs from corpus. cross-referenced 2024 gdpr amendments (recitals 23–28 in scope). draft ready in <b>96s</b>. <br/><br/>flagged <em>3 ambiguous clauses</em> for human review: <code>§2.4</code>, <code>§4.1</code>, <code>§6.3</code>.</span></div>
+          <div class="ln you"><span class="pfx">03</span><span class="pmt">you ></span><span class="content">open §4.1.</span></div>
+          <div class="ln bot"><span class="pfx">04</span><span class="pmt">mem ></span><span class="content"><b>§4.1 — data residency.</b> the amendment introduces a "reasonable expectation" standard for non-eu storage. two prior memos (<code>HSN-014</code>, <code>HSN-017</code>) interpret this differently. <em>recommend legal review</em> before sign-off.</span></div>
+          <div class="ln you"><span class="pfx">05</span><span class="pmt">you ></span><span class="content">ping legal with a summary and these two prior memos. wait for response.</span></div>
+          <div class="ln bot"><span class="pfx">06</span><span class="pmt">mem ></span><span class="content">sent summary + attachments to <b>legal@hessen.com</b> · slack alert queued · status will update when reply lands.</span></div>
+          <div class="composer">
+            <span class="pmt">you ></span>
+            <input placeholder="ask the agent · or @mention another one"/>
+            <span class="cur"></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="voices">
+  <div class="container">
+    <div class="sec-head">
+      <div class="left">
+        <span class="num"># 03 / voices</span>
+        <h2>people we've<br/>built with — <span class="mg">in their words</span>.</h2>
+      </div>
+      <p class="right">selected from 104 engagements since 2021. long-form references on request.</p>
+    </div>
+    <div class="wall">
+      <article class="quote feat">
+        <span class="mark">hessen.txt</span>
+        <p>they wrote less software than we expected and shipped twice as much. the memo agent has been quietly useful since week six — it has changed how legal works on mondays.</p>
+        <div class="who"><div class="av">MR</div><div class="info"><b>Maya Reinhart</b><br/>COO · Hessen &amp; Co.</div></div>
+      </article>
+      <article class="quote">
+        <span class="mark">vesper.txt</span>
+        <p>calm, opinionated, very small. the only studio we'd hire twice without a second thought.</p>
+        <div class="who mg"><div class="av">AK</div><div class="info"><b>Aisha Khan</b><br/>Head of Ops · Vesper Grids</div></div>
+      </article>
+      <article class="quote">
+        <span class="mark">folio.txt</span>
+        <p>reads like a magazine, converts like a sales page. rare to say both honestly.</p>
+        <div class="who cy"><div class="av">JP</div><div class="info"><b>Jonas Petrov</b><br/>Founder · Folio Paper</div></div>
+      </article>
+      <article class="quote">
+        <span class="mark">quill.txt</span>
+        <p>they treated our 14,000-page corpus like a design problem. that changed the outcome.</p>
+        <div class="who mg"><div class="av">DO</div><div class="info"><b>Daniel Okafor</b><br/>CTO · Quill Health</div></div>
+      </article>
+      <article class="quote">
+        <span class="mark">tessera.txt</span>
+        <p>we tripled signups and a third of our team is now using the internal copilot daily.</p>
+        <div class="who cy"><div class="av">SL</div><div class="info"><b>Sara Lindqvist</b><br/>VP Product · Tessera</div></div>
+      </article>
+      <article class="quote feat">
+        <span class="mark">marigold.txt</span>
+        <p>the brief we got back on day six was sharper than anything our last agency delivered in six weeks. six weeks later, we shipped. aumatix is the rare studio that respects your calendar.</p>
+        <div class="who"><div class="av">TV</div><div class="info"><b>Tomás Vela</b><br/>Founder &amp; CEO · Marigold Bank</div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta" class="final">
+  <div class="container">
+    <span class="badge"><span class="p"></span>booking jul → sep '26 · 2 slots open</span>
+    <h2>got a <span class="mg">strange</span><br/>project? <span class="green">bring it</span><span class="cur"></span></h2>
+    <p>we reply within 24 hours. first call is free &amp; unscripted — no decks, no questionnaires, just 30 minutes about what you're trying to make.</p>
+    <div class="ctas">
+      <a class="btn primary" href="mailto:AumatixSolutions@gmail.com">AumatixSolutions@gmail.com</a>
+      <a class="btn ghost" href="#">book a call</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id="footer">
+  <div class="container">
+    <div class="top">
+      <div class="brand">
+        <span class="logo"><span class="bl"></span>aumatix</span>
+        <span class="pill"><span class="d"></span>2 slots open · jul–sep '26</span>
+        <p>a small studio in rawalpindi / islamabad building web experiences, ai agents and automation systems for ambitious teams. open since 2021.</p>
+      </div>
+      <div class="col">
+        <h6>platform</h6>
+        <ul>
+          <li><a href="#">websites</a></li>
+          <li><a href="#">ai agents</a></li>
+          <li><a href="#">automation</a></li>
+          <li><a href="#">aumatix labs</a></li>
+          <li><a href="#">workspace beta</a></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h6>studio</h6>
+        <ul>
+          <li><a href="#">selected work</a></li>
+          <li><a href="#">process</a></li>
+          <li><a href="#">customers</a></li>
+          <li><a href="#">notes</a></li>
+          <li><a href="#">press kit</a></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h6>resources</h6>
+        <ul>
+          <li><a href="#">pricing &amp; engagement</a></li>
+          <li><a href="#">agent playbook</a></li>
+          <li><a href="#">brief template</a></li>
+          <li><a href="#">faq</a></li>
+          <li><a href="#">status</a></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h6>company</h6>
+        <ul>
+          <li><a href="#">about</a></li>
+          <li><a href="#">careers (1)</a></li>
+          <li><a href="#">contact</a></li>
+          <li><a href="#">privacy</a></li>
+          <li><a href="#">terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© aumatix solutions 2026 · rawalpindi / islamabad, pk</span>
+      <div class="links">
+        <a href="#">twitter</a>
+        <a href="#">linkedin</a>
+        <a href="https://github.com/Huzaifah-Analyst" target="_blank">github</a>
+        <a href="https://www.fiverr.com/huzaifah273" target="_blank">fiverr</a>
+        <a href="https://wa.me/923361510430" target="_blank">whatsapp</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// LOGO TRACK
+(function(){
+  const logos = [
+    {n:"bennett-motor-werks", s:"B"},
+    {n:"alice-numbers", s:"A"},
+    {n:"aluminum-zemer", s:"Z"},
+    {n:"leadgen-pro", s:"L"},
+    {n:"usps-tracker", s:"U"},
+    {n:"cert-automation", s:"C"},
+    {n:"bennett-motor-werks", s:"B"},
+    {n:"alice-numbers", s:"A"},
+    {n:"aluminum-zemer", s:"Z"},
+    {n:"leadgen-pro", s:"L"},
+  ];
+  const html = logos.map(l => `<div class="logo-item"><span class="sym">${l.s}</span>${l.n}</div>`).join("");
+  document.getElementById("logo-track").innerHTML = html + html;
+})();
+
+// SHOWCASE TABS
+(function(){
+  const tabs = document.querySelectorAll(".showcase .filt");
+  const panes = document.querySelectorAll(".big-term .pane");
+  const url = document.getElementById("bm-path");
+  const urls = {
+    metrics: "~/hessen-ledger/metrics",
+    deploy:  "~/hessen-ledger/deploy.log",
+    repl:    "~/agents/memo-drafter.repl",
+  };
+  tabs.forEach(t => t.addEventListener("click", ()=>{
+    tabs.forEach(x => x.classList.remove("on"));
+    t.classList.add("on");
+    const key = t.dataset.pane;
+    panes.forEach(p => p.classList.toggle("on", p.dataset.pane === key));
+    if(url) url.textContent = urls[key] || urls.metrics;
+  }));
+})();
+
+// Scroll reveal
+(function(){
+  const io = new IntersectionObserver((es)=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.style.opacity = 1;
+        e.target.style.transform = "translateY(0)";
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold:.12});
+  document.querySelectorAll(".fcard, .quote, .pane.metrics .stat, .pane.metrics .chart-wrap, .pane.deploy .ln, .pane.repl .ln, .pane.repl .l").forEach(el=>{
+    el.style.opacity = 0;
+    el.style.transform = "translateY(20px)";
+    el.style.transition = "opacity .5s ease, transform .55s cubic-bezier(.2,.8,.2,1)";
+    io.observe(el);
+  });
+})();
+
+// subtle parallax on glow
+(function(){
+  const m = document.querySelector(".bg .glow-m"), g = document.querySelector(".bg .glow-g");
+  window.addEventListener("mousemove", e=>{
+    const x = (e.clientX/innerWidth - 0.5), y = (e.clientY/innerHeight - 0.5);
+    if(m) m.style.transform = `translate(${x*30}px, ${y*30}px)`;
+    if(g) g.style.transform = `translate(${x*-22}px, ${y*-22}px)`;
+  });
+})();
+</script>
+
+</body>
+</html>
+
+
